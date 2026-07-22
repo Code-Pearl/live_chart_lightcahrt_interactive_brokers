@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}IBKR Live Chart{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav>
+    <div class="nav-container">
+      <a href="/" class="nav-brand">IBKR Live Chart</a>
+      <ul class="nav-links">
+        <li><a href="/" {% if request.url.path == "/" %}class="active"{% endif %}>Real-Time Chart</a></li>
+        <li><a href="/scanner" {% if request.url.path == "/scanner" %}class="active"{% endif %}>Market Scanner</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

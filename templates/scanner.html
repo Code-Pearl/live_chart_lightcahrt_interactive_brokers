@@ -1,0 +1,109 @@
+{% extends "layout.html" %}
+
+{% block title %}Market Scanner - IBKR{% endblock %}
+
+{% block content %}
+<div class="scanner-container">
+  <div class="scanner-header">
+    <h1 class="scanner-title">Market Scanner</h1>
+    <div class="scanner-controls">
+      <div class="control-group">
+        <label for="scanType">Scan Type</label>
+        <select id="scanType">
+          <option value="HOT_BY_VOLUME" selected>Unusual Volume</option>
+          <option value="MOST_ACTIVE">Most Active</option>
+          <option value="TOP_PERC_GAIN">Top Gainers</option>
+          <option value="TOP_PERC_LOSE">Top Losers</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="minPrice">Min Price ($)</label>
+        <input type="number" id="minPrice" placeholder="e.g. 5" step="0.01" min="0">
+      </div>
+      <div class="control-group">
+        <label for="minVolume">Min Volume</label>
+        <input type="number" id="minVolume" placeholder="e.g. 100000" step="1000" min="0">
+      </div>
+      <div class="control-group">
+        <label for="minMarketCap">Min Mkt Cap ($M)</label>
+        <input type="number" id="minMarketCap" placeholder="e.g. 100" step="10" min="0">
+      </div>
+      <div class="control-group">
+        <button id="scanButton" onclick="runScanner()">Run Scan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-container">
+    <div class="results-header">
+      <span>Results</span>
+      <span class="results-count" id="resultsCount" style="display:none;"></span>
+    </div>
+    <div id="scanResults" class="scan-grid"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function runScanner() {
+  const scanButton = document.getElementById('scanButton');
+  const resultsContainer = document.getElementById('scanResults');
+  const resultsCount = document.getElementById('resultsCount');
+
+  const body = {
+    scan_type: document.getElementById('scanType').value,
+    min_price: parseFloat(document.getElementById('minPrice').value) || null,
+    min_volume: parseInt(document.getElementById('minVolume').value) || null,
+    min_market_cap: parseFloat(document.getElementById('minMarketCap').value) || null,
+  };
+
+  scanButton.disabled = true;
+  scanButton.textContent = 'Scanning…';
+  resultsContainer.innerHTML = '<div class="empty-state">Running scan…</div>';
+  resultsCount.style.display = 'none';
+
+  try {
+    const response = await fetch('/scanner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await response.json();
+
+    if (data.status !== 'ok') {
+      resultsContainer.innerHTML = `<div class="empty-state">${data.message}</div>`;
+      return;
+    }
+    renderResults(data.results);
+  } catch (err) {
+    resultsContainer.innerHTML = '<div class="empty-state">Scan failed — is TWS running?</div>';
+  } finally {
+    scanButton.disabled = false;
+    scanButton.textContent = 'Run Scan';
+  }
+}
+
+function renderResults(results) {
+  const resultsContainer = document.getElementById('scanResults');
+  const resultsCount = document.getElementById('resultsCount');
+
+  if (!results.length) {
+    resultsContainer.innerHTML = '<div class="empty-state">No results found.</div>';
+    return;
+  }
+
+  resultsCount.textContent = `${results.length} result${results.length !== 1 ? 's' : ''}`;
+  resultsCount.style.display = 'inline';
+
+  resultsContainer.innerHTML = results.map(r => `
+    <div class="scan-card" onclick="location.href='/?symbol=${r.symbol}'">
+      <div class="scan-symbol">${r.symbol}</div>
+      <div class="scan-exchange">${r.exchange} · ${r.currency}</div>
+    </div>
+  `).join('');
+}
+
+window.addEventListener('DOMContentLoaded', runScanner);
+</script>
+{% endblock %}
