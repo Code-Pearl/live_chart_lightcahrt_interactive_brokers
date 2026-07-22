@@ -1,4 +1,5 @@
-# IBKR Live Chart + Scanner
+# IBKR Live Chart + Scanner 
+## based on the articles of Part Time Larry - https://hackingthemarkets.com/ -  https://www.youtube.com/@parttimelarry  
 
 A self-contained FastAPI app that connects to your **TWS Paper Trading** session and shows:
 
